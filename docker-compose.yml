@@ -1,0 +1,30 @@
+version: '3'
+services:
+  tf-serving:
+    image: tensorflow/serving:latest
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./backend/models/style_transfer:/models/style_transfer
+    environment:
+      - MODEL_NAME=style_transfer
+
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      - TF_SERVING_URL=http://tf-serving:8501/v1/models/style_transfer:predict
+    depends_on:
+      - tf-serving
+
+  frontend:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host"
+    depends_on:
+      - backend
